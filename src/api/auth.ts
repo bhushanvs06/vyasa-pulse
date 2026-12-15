@@ -157,6 +157,11 @@ async function postTokenForm(params: URLSearchParams): Promise<TokenResponse> {
         'Direct password login is disabled on this client. Please use University SSO or paste your session token.'
       );
     }
+    if (res.status === 200 && !data.access_token) {
+      throw new Error(
+        'Login proxy is inactive (received empty HTTP 200 from Static Site). On Render, create a Node Web Service with Build Command "npm install && npm run build" and Start Command "npm start".'
+      );
+    }
     throw new Error(data.error_description || data.error || `Authentication failed (HTTP ${res.status})`);
   }
 
