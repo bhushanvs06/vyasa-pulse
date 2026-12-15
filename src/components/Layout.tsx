@@ -241,14 +241,11 @@ export const Layout: React.FC = () => {
 
             {/* Mobile compact brand */}
             <div className="min-w-0 sm:hidden">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                  VyasaPulse
-                </span>
-                <Badge tone="indigo">{activeContext?.termName}</Badge>
+              <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                VyasaPulse
               </div>
               <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                {user?.usn} • Sec {activeContext?.section}
+                {activeContext?.termName} • Sec {activeContext?.section}
               </p>
             </div>
 

@@ -163,31 +163,31 @@ export const GroupedBarChart: React.FC<{
           {secondaryName}
         </span>
       </div>
-      <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-6 md:overflow-visible lg:grid-cols-8">
+      <div className="no-scrollbar flex gap-3 overflow-x-auto pt-2 pb-2 md:grid md:grid-cols-6 md:overflow-visible lg:grid-cols-8">
         {items.map((item, idx) => {
-          const hPrimary = Math.round((item.primary / maxVal) * 116);
-          const hSecondary = Math.round((item.secondary / maxVal) * 116);
+          const hPrimary = Math.round((item.primary / maxVal) * 108);
+          const hSecondary = Math.round((item.secondary / maxVal) * 108);
           return (
             <div
               key={`${item.label}-${idx}`}
-              className="group flex min-w-[4.25rem] shrink-0 flex-col items-center md:min-w-0"
+              className="group flex min-w-[3.75rem] shrink-0 flex-col items-center md:min-w-0"
             >
-              <div className="flex h-32 items-end gap-1.5">
+              <div className="flex h-34 items-end gap-1">
                 <div className="flex flex-col items-center">
-                  <span className="mb-1 text-[10px] font-semibold text-indigo-700 dark:text-indigo-400">
+                  <span className="mb-1 text-[9px] font-semibold text-indigo-700 dark:text-indigo-400 sm:text-[10px]">
                     {item.primaryLabel ?? item.primary}
                   </span>
                   <div
-                    className="animate-bar-grow w-5 rounded-t-md bg-indigo-600 transition-transform group-hover:brightness-110 dark:bg-indigo-500"
+                    className="animate-bar-grow w-4 rounded-t-md bg-indigo-600 transition-transform group-hover:brightness-110 dark:bg-indigo-500 sm:w-5"
                     style={{ height: `${Math.max(4, hPrimary)}px`, animationDelay: `${idx * 45}ms` }}
                   />
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="mb-1 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  <span className="mb-1 text-[9px] font-medium text-slate-500 dark:text-slate-400 sm:text-[10px]">
                     {item.secondaryLabel ?? item.secondary}
                   </span>
                   <div
-                    className="animate-bar-grow w-5 rounded-t-md bg-slate-200 dark:bg-slate-700"
+                    className="animate-bar-grow w-4 rounded-t-md bg-slate-200 dark:bg-slate-700 sm:w-5"
                     style={{ height: `${Math.max(4, hSecondary)}px`, animationDelay: `${idx * 45 + 30}ms` }}
                   />
                 </div>
@@ -223,24 +223,24 @@ export const VerticalMetricBarChart: React.FC<{
   };
 
   return (
-    <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-5 sm:overflow-visible md:grid-cols-7">
+    <div className="flex flex-wrap items-end justify-between gap-2 sm:grid sm:grid-cols-5 sm:gap-3 md:grid-cols-7">
       {items.map((item, idx) => {
         const denom = item.max ?? globalMax;
         const pct = denom > 0 ? Math.max(0, Math.min(100, (item.value / denom) * 100)) : 0;
-        const h = Math.round((pct / 100) * 112);
+        const h = Math.round((pct / 100) * 108);
         const tone = item.tone ?? 'indigo';
         return (
           <div
             key={`${item.label}-${idx}`}
-            className="group flex min-w-[3.75rem] shrink-0 flex-col items-center sm:min-w-0"
+            className="group flex min-w-[2.75rem] flex-1 flex-col items-center sm:min-w-0"
           >
             <div className="flex h-32 items-end">
               <div className="flex flex-col items-center">
-                <span className="mb-1 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                <span className="mb-1 text-[10px] font-bold text-slate-700 dark:text-slate-200 sm:text-[11px]">
                   {item.displayValue ?? item.value}
                 </span>
                 <div
-                  className={`animate-bar-grow w-8 rounded-t-lg shadow-xs transition-all group-hover:scale-105 ${toneMap[tone]}`}
+                  className={`animate-bar-grow w-6 rounded-t-lg shadow-xs transition-all group-hover:scale-105 sm:w-8 ${toneMap[tone]}`}
                   style={{ height: `${Math.max(6, h)}px`, animationDelay: `${idx * 50}ms` }}
                 />
               </div>
@@ -360,7 +360,7 @@ export const TrendAreaChart: React.FC<{
                 textAnchor="middle"
                 className="fill-slate-500 text-[10px] font-medium dark:fill-slate-400"
               >
-                {c.label.slice(0, 6)}
+                {c.label.slice(0, 3)}
               </text>
             </g>
           ))}
