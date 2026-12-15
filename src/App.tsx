@@ -4,6 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { loadCachedUser } from './api/auth';
 import { createQueryClient } from './api/queryClient';
 import { Layout } from './components/Layout';
+import { ServerWakeOverlay } from './components/ServerWakeOverlay';
 import { LoadingState } from './components/ui';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -38,6 +39,7 @@ export const App: React.FC = () => {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <ServerWakeOverlay />
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />

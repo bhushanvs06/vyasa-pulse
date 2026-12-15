@@ -1,4 +1,5 @@
 import { ACADEMIC_TYPE, TENANT_ID, getServiceBases } from './config';
+import { notifyServerWaking } from '../components/ServerWakeOverlay';
 import type { ApiTelemetryEntry } from '../types/dhi';
 
 export class ApiError extends Error {
@@ -96,7 +97,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   };
 
   const startedAt = performance.now();
-  let response = await execute();
+  let response: Response;
+  try {
+    response = await execute();
+  } catch (err) {
+    notifyServerWaking();
+    throw err;
+  }
+
+  if ([502, 503, 504].includes(response.status)) {
+    notifyServerWaking();
+  }
 
   // Attempt one silent refresh if 401 Unauthorized
   if (response.status === 401 && !skipAuth && refreshHandler) {

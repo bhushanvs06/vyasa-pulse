@@ -38,6 +38,15 @@ function makeProxy(target) {
 
 const app = express();
 
+app.get('/health', (_req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'vyasa-pulse',
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.use('/proxy-auth', makeProxy(AUTH_TARGET));
 app.use('/proxy-dhi', makeProxy(DHI_TARGET));
 app.use('/proxy-mcq', makeProxy(MCQ_TARGET));

@@ -1,5 +1,6 @@
 import { apiRequest, setClientAccessToken, telemetryStore } from './client';
 import { KEYCLOAK_CLIENT_ID, TENANT_ID, getServiceBases } from './config';
+import { notifyServerWaking } from '../components/ServerWakeOverlay';
 import type { UserProfile } from '../types/dhi';
 
 export interface AuthSession {
@@ -107,13 +108,23 @@ async function postTokenForm(params: URLSearchParams): Promise<TokenResponse> {
   const url = `${oidcBase}/token`;
   const startedAt = performance.now();
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: params.toString(),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: params.toString(),
+    });
+  } catch (err) {
+    notifyServerWaking();
+    throw err;
+  }
+
+  if ([502, 503, 504].includes(res.status)) {
+    notifyServerWaking();
+  }
 
   const durationMs = Math.round(performance.now() - startedAt);
   const contentType = res.headers.get('content-type') || '';

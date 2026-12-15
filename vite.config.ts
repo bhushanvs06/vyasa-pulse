@@ -3,7 +3,26 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'local-health-endpoint',
+      configureServer(server) {
+        server.middlewares.use('/health', (_req, res) => {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(
+            JSON.stringify({
+              status: 'ok',
+              service: 'vyasa-pulse-dev',
+              timestamp: new Date().toISOString(),
+            })
+          );
+        });
+      },
+    },
+  ],
   server: {
     port: 5173,
     proxy: {
