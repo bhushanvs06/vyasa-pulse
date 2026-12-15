@@ -54,7 +54,7 @@ export const AcademicsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Academics"
         description="Your exam marks, SGPA/CGPA results, enrolled courses & syllabus tracker"

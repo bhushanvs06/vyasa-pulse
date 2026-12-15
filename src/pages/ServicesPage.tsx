@@ -27,7 +27,7 @@ export const ServicesPage: React.FC = () => {
   const [tab, setTab] = useState<ServiceTab>('exams');
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Campus Services"
         description="Exam registration, revaluation, faculty mentoring & course feedback"

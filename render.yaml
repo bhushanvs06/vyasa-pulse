@@ -4,6 +4,23 @@ services:
     runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    envVars:
+      - key: VITE_APP_NAME
+        value: VyasaPulse
+      - key: VITE_TENANT_ID
+        value: svyasa_svyasa
+      - key: VITE_ACADEMIC_TYPE
+        value: COLLEGE
+      - key: VITE_KEYCLOAK_REALM
+        value: svyasauniversity
+      - key: VITE_KEYCLOAK_CLIENT_ID
+        value: svyasa_svyasa
+      - key: VITE_AUTH_BASE_URL
+        value: https://auth.dhi-edu.com
+      - key: VITE_DHI_API_URL
+        value: https://svyasauniversity.dhi-edu.com/dhiapiserver/api
+      - key: VITE_MCQ_API_URL
+        value: https://mcq.dhi-edu.com/mcqapiserver/api
     routes:
       - type: rewrite
         source: /*

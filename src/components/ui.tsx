@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, Info, RefreshCw } from 'lucide-react';
+import type { FeeDetailsSummary } from '../types/dhi';
 
 export const Card: React.FC<{
   children: React.ReactNode;
@@ -94,10 +95,10 @@ export const PageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ title, description, actions }) => (
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-4 animate-fade-up">
+  <div className="mb-4 flex flex-wrap items-end justify-between gap-3 animate-fade-up">
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-      {description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+      <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{title}</h1>
+      {description && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
   </div>
@@ -229,4 +230,28 @@ export function getGreeting(): string {
   if (hr < 12) return 'Good morning';
   if (hr < 17) return 'Good afternoon';
   return 'Good evening';
+}
+
+export function getCurrentSemesterFee(
+  feeSummary?: FeeDetailsSummary,
+  activeTermNumber?: string
+): { label: string; payable: number; paid: number; balance: number } {
+  const termNum = activeTermNumber || feeSummary?.termNumber;
+  const termEntry = feeSummary?.termwiseFeeDetailsList?.find(
+    (t) => String(t.termNumber) === String(termNum)
+  );
+  if (termEntry) {
+    return {
+      label: `Sem ${termEntry.termNumber}`,
+      payable: termEntry.payableAmount ?? 0,
+      paid: termEntry.paidAmount ?? 0,
+      balance: termEntry.balance ?? 0,
+    };
+  }
+  return {
+    label: feeSummary?.termName || (termNum ? `Sem ${termNum}` : 'Current Sem'),
+    payable: feeSummary?.currentYearPayable ?? 0,
+    paid: feeSummary?.currentYearPaidAmount ?? 0,
+    balance: feeSummary?.currentYearBalance ?? feeSummary?.totalBalance ?? 0,
+  };
 }

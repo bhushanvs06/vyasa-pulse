@@ -28,7 +28,7 @@ export const TimetablePage: React.FC = () => {
   const [tab, setTab] = useState<TimetableTab>('class');
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Schedule & Events"
         description="Your weekly classes, upcoming internal exams, academic events & holidays"

@@ -46,7 +46,7 @@ export const ProfilePage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="My Profile"
         description="Your student ID card, contact & academic records"

@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorBanner,
   formatCurrency,
+  getCurrentSemesterFee,
   LoadingState,
   PageHeader,
   StatCard,
@@ -19,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import type { FeeDetailsSummary, FeeReceipt, FeeTransaction } from '../types/dhi';
 
 export const FeesPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, activeContext } = useAuth();
   const [tab, setTab] = useState<'details' | 'transactions' | 'receipts'>('details');
   const [expandedTerm, setExpandedTerm] = useState<string | null>(null);
   const [previewReceipt, setPreviewReceipt] = useState<FeeReceipt | null>(null);
@@ -62,12 +63,16 @@ export const FeesPage: React.FC = () => {
   const currency = feeSummary?.currencyType || 'INR';
   const termsList =
     configWiseQuery.data?.termwiseFeeDetailsList ?? feeSummary?.termwiseFeeDetailsList ?? [];
+  const mergedForSem: FeeDetailsSummary | undefined = feeSummary
+    ? { ...feeSummary, termwiseFeeDetailsList: termsList }
+    : undefined;
+  const semFee = getCurrentSemesterFee(mergedForSem, activeContext?.termNumber);
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Fees & Receipts"
-        description="View semester balances, payment history & download receipts"
+        description={`${semFee.label} balance, payment history & receipts`}
         actions={
           <SyncButton
             isFetching={summaryQuery.isFetching || transactionsQuery.isFetching || receiptsQuery.isFetching}
@@ -81,34 +86,34 @@ export const FeesPage: React.FC = () => {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="This Year Payable"
-          value={formatCurrency(feeSummary?.currentYearPayable, currency)}
+          label={`${semFee.label} Payable`}
+          value={formatCurrency(semFee.payable, currency)}
+          sublabel="Semester total"
           icon={<CreditCard className="h-5 w-5" />}
           tone="indigo"
         />
         <StatCard
-          label="This Year Paid"
-          value={formatCurrency(feeSummary?.currentYearPaidAmount, currency)}
+          label={`${semFee.label} Paid`}
+          value={formatCurrency(semFee.paid, currency)}
+          sublabel={`of ${formatCurrency(semFee.payable, currency)}`}
           icon={<Wallet className="h-5 w-5" />}
           tone="emerald"
         />
         <StatCard
-          label="Total Paid"
-          value={formatCurrency(feeSummary?.totalPaidAmount, currency)}
-          icon={<Receipt className="h-5 w-5" />}
-          tone="emerald"
+          label={`${semFee.label} Pending`}
+          value={formatCurrency(semFee.balance, currency)}
+          sublabel={semFee.balance > 0 ? 'Amount due' : 'No pending dues'}
+          icon={<CreditCard className="h-5 w-5" />}
+          tone={semFee.balance > 0 ? 'amber' : 'emerald'}
         />
         <StatCard
-          label="Pending Balance"
-          value={
-            feeSummary?.totalBalance === 0
-              ? 'All Paid'
-              : formatCurrency(feeSummary?.totalBalance, currency)
-          }
-          icon={<CreditCard className="h-5 w-5" />}
-          tone={feeSummary?.totalBalance ? 'amber' : 'emerald'}
+          label="Total Paid (All Sems)"
+          value={formatCurrency(feeSummary?.totalPaidAmount, currency)}
+          sublabel={`Overall due: ${formatCurrency(feeSummary?.totalBalance ?? 0, currency)}`}
+          icon={<Receipt className="h-5 w-5" />}
+          tone="slate"
         />
       </div>
 

@@ -95,7 +95,7 @@ export const AttendancePage: React.FC = () => {
   const months = monthsQuery.data ?? ['ALL'];
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Attendance"
         description={`Track your percentage & class margin • Required minimum: ${threshold}%`}
