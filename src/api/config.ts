@@ -21,7 +21,9 @@ const DIRECT_MCQ_API = (
 export function getConnectionMode(): ConnectionMode {
   const stored = localStorage.getItem(CONNECTION_MODE_KEY);
   if (stored === 'direct' || stored === 'proxy') return stored;
-  return import.meta.env.DEV ? 'proxy' : 'direct';
+  const envMode = import.meta.env.VITE_CONNECTION_MODE;
+  if (envMode === 'direct' || envMode === 'proxy') return envMode;
+  return 'proxy';
 }
 
 export function setConnectionMode(mode: ConnectionMode): void {
