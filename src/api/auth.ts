@@ -116,6 +116,25 @@ async function postTokenForm(params: URLSearchParams): Promise<TokenResponse> {
   });
 
   const durationMs = Math.round(performance.now() - startedAt);
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('text/html')) {
+    telemetryStore.record({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: Date.now(),
+      method: 'POST',
+      service: 'OIDC',
+      path: '/token',
+      fullUrl: url,
+      status: res.status,
+      durationMs,
+      ok: false,
+      errorMessage: 'Proxy route /proxy-auth returned HTML instead of JSON',
+    });
+    throw new Error(
+      'Server proxy (/proxy-auth) is not active on this host. On Render, deploy as a Node Web Service (Start Command: npm start) or add the /proxy-* Rewrite rules.'
+    );
+  }
+
   const data = (await res.json().catch(() => ({}))) as TokenResponse;
 
   telemetryStore.record({

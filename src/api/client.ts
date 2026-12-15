@@ -108,6 +108,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   const durationMs = Math.round(performance.now() - startedAt);
   const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('text/html') && normalizedPath.startsWith('/')) {
+    const msg =
+      'API proxy (/proxy-dhi) returned HTML instead of JSON. Deploy on Render as a Node Web Service (Start Command: npm start) so server.mjs handles /proxy-* routes.';
+    telemetryStore.record({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: Date.now(),
+      method,
+      service,
+      path: normalizedPath,
+      fullUrl,
+      status: response.status,
+      durationMs,
+      ok: false,
+      errorMessage: msg,
+    });
+    throw new ApiError(502, msg);
+  }
+
   let parsed: unknown = null;
 
   try {
