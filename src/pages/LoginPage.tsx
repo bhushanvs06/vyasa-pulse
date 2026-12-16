@@ -22,7 +22,15 @@ import { useTheme } from '../context/ThemeContext';
 import { BrandLogo } from '../components/BrandLogo';
 
 export const LoginPage: React.FC = () => {
-  const { signInWithPassword, signInWithJwt, signInWithPkce, handlePkceRedirect, user } = useAuth();
+  const {
+    signInWithPassword,
+    signInWithJwt,
+    signInWithPkce,
+    handlePkceRedirect,
+    user,
+    sessionNotice,
+    clearSessionNotice,
+  } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
@@ -61,6 +69,7 @@ export const LoginPage: React.FC = () => {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    clearSessionNotice();
     setLoading(true);
     try {
       await signInWithPassword(username, password);
@@ -185,9 +194,9 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
-          {error && (
+          {(error || sessionNotice) && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
-              {error}
+              {error || sessionNotice}
             </div>
           )}
 

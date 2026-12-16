@@ -46,6 +46,7 @@ export const telemetryStore = new ApiTelemetryStore();
 
 let accessTokenRef: string | null = null;
 let refreshHandler: (() => Promise<string | null>) | null = null;
+let sessionExpiredHandler: ((reason?: string) => void) | null = null;
 
 export function setClientAccessToken(token: string | null) {
   accessTokenRef = token;
@@ -57,6 +58,10 @@ export function getClientAccessToken() {
 
 export function registerTokenRefreshHandler(fn: (() => Promise<string | null>) | null) {
   refreshHandler = fn;
+}
+
+export function registerSessionExpiredHandler(fn: ((reason?: string) => void) | null) {
+  sessionExpiredHandler = fn;
 }
 
 export interface RequestOptions {
@@ -109,19 +114,48 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     notifyServerWaking();
   }
 
-  // Attempt one silent refresh if 401 Unauthorized
-  if (response.status === 401 && !skipAuth && refreshHandler) {
+  const initialCt = response.headers.get('content-type') || '';
+  const looksAuthRejected =
+    response.status === 401 ||
+    (initialCt.includes('text/html') && response.redirected);
+
+  // Attempt one silent refresh if 401 Unauthorized or redirected to auth HTML
+  if (looksAuthRejected && !skipAuth && refreshHandler) {
     const newToken = await refreshHandler();
     if (newToken) {
       response = await execute(newToken);
+    } else if (sessionExpiredHandler) {
+      sessionExpiredHandler('Your session expired. Please sign in again.');
+      throw new ApiError(401, 'Session expired. Redirecting to sign in...');
     }
+  } else if (response.status === 401 && !skipAuth && sessionExpiredHandler) {
+    sessionExpiredHandler('Your session expired. Please sign in again.');
+    throw new ApiError(401, 'Session expired. Redirecting to sign in...');
   }
 
   const durationMs = Math.round(performance.now() - startedAt);
   const contentType = response.headers.get('content-type') || '';
+
   if (contentType.includes('text/html') && normalizedPath.startsWith('/')) {
-    const msg =
-      'API proxy (/proxy-dhi) returned HTML instead of JSON. Deploy on Render as a Node Web Service (Start Command: npm start) so server.mjs handles /proxy-* routes.';
+    const htmlText = await response.text().catch(() => '');
+    const isOwnSpaFallback = htmlText.includes('<div id="root">') || htmlText.includes('VyasaPulse');
+
+    if (!isOwnSpaFallback && !skipAuth && sessionExpiredHandler) {
+      // Upstream returned an HTML login/session page — try refresh or force clean re-login
+      if (refreshHandler) {
+        const refreshed = await refreshHandler();
+        if (refreshed) {
+          return apiRequest<T>(path, options);
+        }
+      }
+      sessionExpiredHandler('Your session expired. Please sign in again.');
+      throw new ApiError(401, 'Session expired. Please sign in again.');
+    }
+
+    const msg = isOwnSpaFallback
+      ? 'API proxy (/proxy-dhi) returned HTML instead of JSON. Deploy on Render as a Node Web Service (Start Command: npm start) so server.mjs handles /proxy-* routes.'
+      : `Unexpected HTML response from server (HTTP ${response.status}). Please sign in again.`;
+
     telemetryStore.record({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: Date.now(),
@@ -134,7 +168,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       ok: false,
       errorMessage: msg,
     });
-    throw new ApiError(502, msg);
+    throw new ApiError(response.status || 502, msg);
   }
 
   let parsed: unknown = null;

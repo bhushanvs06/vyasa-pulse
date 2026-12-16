@@ -13,7 +13,11 @@ import {
   saveAuthSession,
   startPkceLogin,
 } from '../api/auth';
-import { registerTokenRefreshHandler, setClientAccessToken } from '../api/client';
+import {
+  registerSessionExpiredHandler,
+  registerTokenRefreshHandler,
+  setClientAccessToken,
+} from '../api/client';
 import {
   clearPersistedCache,
   hydrateQueryCache,
@@ -46,6 +50,8 @@ interface AuthContextValue {
   signOut: () => void;
   refreshAllCache: () => Promise<void>;
   tokenExpiresAt: number | null;
+  sessionNotice: string | null;
+  clearSessionNotice: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -56,8 +62,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(() => loadCachedUser());
   const [selectedTerm, setSelectedTerm] = useState<CourseEnrollmentDetail | null>(null);
   const [isHydrating, setIsHydrating] = useState<boolean>(false);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
-  // Register silent 401 refresh handler
+  const signOut = useCallback(() => {
+    if (user?.id) {
+      clearPersistedCache(user.id);
+    }
+    queryClient.clear();
+    saveAuthSession(null);
+    setSession(null);
+    setUser(null);
+    setSelectedTerm(null);
+  }, [queryClient, user?.id]);
+
+  // Register silent 401 refresh + automatic session-expiry sign-out handlers
   useEffect(() => {
     registerTokenRefreshHandler(async () => {
       const current = loadAuthSession();
@@ -69,22 +87,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return null;
     });
-    return () => registerTokenRefreshHandler(null);
-  }, []);
 
-  // Proactively keep JWT alive in background while tab is open (until user explicitly clicks Logout)
+    registerSessionExpiredHandler((reason) => {
+      setSessionNotice(reason || 'Your session expired. Please sign in again.');
+      signOut();
+    });
+
+    return () => {
+      registerTokenRefreshHandler(null);
+      registerSessionExpiredHandler(null);
+    };
+  }, [signOut]);
+
+  // Proactively keep JWT alive in background while tab is open, or sign out cleanly if expired without refresh
   useEffect(() => {
-    if (!session?.refreshToken) return;
+    if (!session) return;
 
     const checkAndRefresh = async () => {
       const current = loadAuthSession();
-      if (!current?.refreshToken) return;
+      if (!current) return;
       const exp = current.expiresAt ?? 0;
-      // Refresh if expired or within 90 seconds of expiry
-      if (exp - Date.now() < 90_000) {
-        const refreshed = await refreshAccessToken(current.refreshToken);
-        if (refreshed) {
-          setSession(refreshed);
+      if (exp && exp - Date.now() < 90_000) {
+        if (current.refreshToken) {
+          const refreshed = await refreshAccessToken(current.refreshToken);
+          if (refreshed) {
+            setSession(refreshed);
+            return;
+          }
+        }
+        // Only force sign-out on startup/check if token is actually already expired
+        if (exp <= Date.now()) {
+          setSessionNotice('Your session expired. Please sign in again.');
+          signOut();
         }
       }
     };
@@ -92,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAndRefresh();
     const interval = window.setInterval(checkAndRefresh, 3 * 60 * 1000);
     return () => window.clearInterval(interval);
-  }, [session?.refreshToken]);
+  }, [session?.accessToken, session?.refreshToken, signOut]);
 
   // Hydrate cache only if not already hydrated, and prefetch only missing core data
   useEffect(() => {
@@ -153,6 +187,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const finishAuth = useCallback(
     (newSession: AuthSession, newUser: UserProfile) => {
+      setSessionNotice(null);
       setSession(newSession);
       setUser(newUser);
       setSelectedTerm(null);
@@ -190,16 +225,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [finishAuth]
   );
 
-  const signOut = useCallback(() => {
-    if (user?.id) {
-      clearPersistedCache(user.id);
-    }
-    queryClient.clear();
-    saveAuthSession(null);
-    setSession(null);
-    setUser(null);
-    setSelectedTerm(null);
-  }, [queryClient, user?.id]);
+  const clearSessionNotice = useCallback(() => setSessionNotice(null), []);
 
   const refreshAllCache = useCallback(async () => {
     await queryClient.invalidateQueries();
@@ -257,6 +283,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signOut,
         refreshAllCache,
         tokenExpiresAt,
+        sessionNotice,
+        clearSessionNotice,
       }}
     >
       {children}
